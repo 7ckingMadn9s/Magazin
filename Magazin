@@ -1,0 +1,49 @@
+-- Создаем базу данных
+CREATE DATABASE OnlineStore;
+USE OnlineStore;
+
+-- 1. Таблица 'employees' (Сотрудники)
+CREATE TABLE employees (
+    employee_id INT AUTO_INCREMENT PRIMARY KEY, -- Уникальный идентификатор сотрудника
+    first_name VARCHAR(50) NOT NULL,            -- Имя сотрудника
+    last_name VARCHAR(50) NOT NULL,             -- Фамилия сотрудника
+    position VARCHAR(50) NOT NULL,              -- Должность (например, 'Менеджер по продажам', 'Кассир')
+    email VARCHAR(100) UNIQUE,                  -- Email (уникальный)
+    phone_number VARCHAR(15),                   -- Номер телефона
+    hire_date DATE NOT NULL,                    -- Дата приема на работу
+    is_active BOOLEAN DEFAULT TRUE              -- Флаг активности сотрудника (работает/уволен)
+);
+
+-- 2. Таблица 'products' (Товары)
+CREATE TABLE products (
+    product_id INT AUTO_INCREMENT PRIMARY KEY, -- Уникальный идентификатор товара
+    name VARCHAR(255) NOT NULL,                -- Наименование товара
+    description TEXT,                          -- Описание товара
+    price DECIMAL(10, 2) NOT NULL CHECK (price >= 0), -- Цена (неотрицательное число)
+    stock_quantity INT NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0), -- Количество на складе
+    category VARCHAR(100),                     -- Категория товара (например, 'Электроника', 'Одежда')
+    is_active BOOLEAN DEFAULT TRUE             -- Флаг активности товара (продается/снят с продажи)
+);
+
+-- 3. Таблица 'sales' (Продажи)
+CREATE TABLE sales (
+    sale_id INT AUTO_INCREMENT PRIMARY KEY,    -- Уникальный идентификатор записи о продаже (позиции в заказе)
+    product_id INT NOT NULL,                   -- Идентификатор проданного товара
+    employee_id INT NOT NULL,                  -- Идентификатор сотрудника, оформившего продажу
+    quantity INT NOT NULL CHECK (quantity > 0),-- Количество проданного товара
+    unit_price DECIMAL(10, 2) NOT NULL CHECK (unit_price >= 0), -- Цена на момент продажи (за 1 шт.)
+    total_amount DECIMAL(10, 2) AS (quantity * unit_price) STORED, -- Общая сумма по позиции (вычисляемое поле)
+    sale_date DATETIME DEFAULT CURRENT_TIMESTAMP, -- Дата и время продажи
+
+    -- Определение внешних ключей
+    FOREIGN KEY (product_id) REFERENCES products(product_id),
+    FOREIGN KEY (employee_id) REFERENCES employees(employee_id),
+
+    -- Можно добавить ключ для номера всего заказа (если несколько позиций в одном чеке)
+    -- order_id INT NOT NULL
+    -- И тогда сделать составной ключ PRIMARY KEY (order_id, product_id)
+);
+
+-- (Опционально) Индексы для ускорения частых запросов
+CREATE INDEX idx_sale_date ON sales(sale_date);
+CREATE INDEX idx_product_category ON products(category);
